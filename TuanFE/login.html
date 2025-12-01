@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Đăng nhập</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <section class="card form-card stack-md" style="padding:22px 22px 20px;">
+            <div class="stack-sm" style="text-align:center;">
+              <span class="badge">Chào mừng trở lại</span>
+              <h1 class="section-title" style="margin:6px 0 0;">Đăng nhập</h1>
+              <p class="section-subtitle">Tiếp tục mua sắm và theo dõi đơn hàng của bạn.</p>
+            </div>
+
+            <form id="login-form" class="stack-md">
+              <div class="form-field">
+                <label class="form-label">Email</label>
+                <input class="form-input" type="text" name="email" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Mật khẩu</label>
+                <input class="form-input" type="password" name="password" required />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Đăng nhập</button>
+              <div class="text-xs text-muted" style="text-align:center;">
+                Chưa có tài khoản? <a href="register.html" class="car-detail-link">Đăng ký ngay</a>
+              </div>
+              <div id="login-error" class="form-error"></div>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, setToken, showToast } from "./app.js";
+
+      const form = document.getElementById("login-form");
+      const errorEl = document.getElementById("login-error");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorEl.textContent = "";
+
+        const fd = new FormData(form);
+        const payload = {
+          email: fd.get("email"),
+          password: fd.get("password"),
+        };
+
+        try {
+          const res = await apiFetch("/auth/login", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          setToken(res.token);
+          showToast("Đăng nhập thành công.");
+          if (res.role === "Admin") {
+            window.location.href = "admin-dashboard.html";
+          } else {
+            window.location.href = "index.html";
+          }
+        } catch (err) {
+          errorEl.textContent = err.message || "Đăng nhập thất bại.";
+        }
+      });
+    </script>
+  </body>
+</html>
+
+

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Admin Users</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Admin</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="admin-dashboard.html" class="nav-link">Dashboard</a>
+            <a href="admin-users.html" class="nav-link nav-link-active">Người dùng</a>
+            <a href="admin-cars.html" class="nav-link">Xe</a>
+            <a href="admin-orders.html" class="nav-link">Đơn hàng</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container stack-lg">
+          <section class="section-title-row">
+            <div>
+              <h1 class="section-title">Quản lý người dùng</h1>
+              <p class="section-subtitle">Thêm / sửa / khóa người dùng.</p>
+            </div>
+            <button id="btn-new-user" class="btn btn-primary btn-sm">Thêm người dùng</button>
+          </section>
+
+          <section id="users-admin-section"></section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, setupNav, showToast } from "./app.js";
+
+      setupNav();
+
+      const container = document.getElementById("users-admin-section");
+      const btnNew = document.getElementById("btn-new-user");
+
+      async function loadUsers() {
+        container.innerHTML = '<div class="text-muted">Đang tải người dùng...</div>';
+        try {
+          const users = await apiFetch("/admin/users");
+          renderUsers(users);
+        } catch (e) {
+          container.innerHTML = `<div class="text-muted">Không tải được người dùng: ${e.message}</div>`;
+        }
+      }
+
+      function renderUsers(users) {
+        if (!users || !users.length) {
+          container.innerHTML = '<div class="text-muted">Chưa có người dùng.</div>';
+          return;
+        }
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Họ tên</th>
+                <th>Email</th>
+                <th>Quyền</th>
+                <th>Trạng thái</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${users
+                .map(
+                  (u) => `
+                <tr data-id="${u.id}">
+                  <td>${u.id}</td>
+                  <td>${u.fullName}</td>
+                  <td>${u.email}</td>
+                  <td>${u.role}</td>
+                  <td>${u.isActive ? "Hoạt động" : "Khóa"}</td>
+                  <td class="text-right">
+                    <button class="btn btn-outline btn-sm" data-action="edit">Sửa</button>
+                    <button class="btn btn-outline btn-sm" data-action="delete">Xóa</button>
+                  </td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        container.innerHTML = "";
+        container.appendChild(wrap);
+
+        wrap.querySelectorAll("button[data-action='edit']").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.closest("tr").dataset.id;
+            openUserModal(id, users.find((u) => String(u.id) === String(id)));
+          });
+        });
+
+        wrap.querySelectorAll("button[data-action='delete']").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.closest("tr").dataset.id;
+            if (!confirm("Xóa người dùng này?")) return;
+            try {
+              await apiFetch(`/admin/users/${id}`, { method: "DELETE" });
+              showToast("Đã xóa người dùng.");
+              loadUsers();
+            } catch (e) {
+              showToast(e.message || "Không xóa được người dùng.", true);
+            }
+          });
+        });
+      }
+
+      function openUserModal(id, user) {
+        const isNew = !id;
+        const modal = document.createElement("div");
+        modal.className = "card-soft stack-md";
+        modal.style.padding = "16px 18px 18px";
+        modal.style.maxWidth = "420px";
+        modal.style.position = "fixed";
+        modal.style.top = "50%";
+        modal.style.left = "50%";
+        modal.style.transform = "translate(-50%, -50%)";
+        modal.style.zIndex = "60";
+        modal.style.background = "#fff";
+        modal.innerHTML = `
+          <div class="stack-sm">
+            <div class="section-title" style="font-size:18px;">${isNew ? "Thêm người dùng" : "Sửa người dùng"}</div>
+            <div class="form-field">
+              <label class="form-label">Họ tên</label>
+              <input class="form-input" type="text" id="u-fullName" value="${user?.fullName || ""}" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Email</label>
+              <input class="form-input" type="email" id="u-email" value="${user?.email || ""}" ${isNew ? "" : "disabled"} />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Quyền</label>
+              <select class="form-select" id="u-role">
+                <option value="User" ${user?.role === "User" ? "selected" : ""}>User</option>
+                <option value="Admin" ${user?.role === "Admin" ? "selected" : ""}>Admin</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Trạng thái</label>
+              <select class="form-select" id="u-active">
+                <option value="true" ${user?.isActive !== false ? "selected" : ""}>Hoạt động</option>
+                <option value="false" ${user?.isActive === false ? "selected" : ""}>Khóa</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Mật khẩu (để trống nếu không đổi)</label>
+              <input class="form-input" type="password" id="u-password" />
+            </div>
+            <div class="row">
+              <button class="btn btn-outline btn-sm" id="u-cancel">Hủy</button>
+              <button class="btn btn-primary btn-sm" id="u-save">Lưu</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.querySelector("#u-cancel").addEventListener("click", () => modal.remove());
+        modal.querySelector("#u-save").addEventListener("click", async () => {
+          const fullName = modal.querySelector("#u-fullName").value.trim();
+          const email = modal.querySelector("#u-email").value.trim();
+          const role = modal.querySelector("#u-role").value;
+          const isActive = modal.querySelector("#u-active").value === "true";
+          const password = modal.querySelector("#u-password").value || null;
+          if (!fullName || !email) {
+            alert("Họ tên và email không được để trống.");
+            return;
+          }
+          try {
+            if (isNew) {
+              await apiFetch("/admin/users", {
+                method: "POST",
+                body: JSON.stringify({ fullName, email, role, isActive, password }),
+              });
+            } else {
+              await apiFetch(`/admin/users/${id}`, {
+                method: "PUT",
+                body: JSON.stringify({ fullName, email, role, isActive, password }),
+              });
+            }
+            showToast("Đã lưu người dùng.");
+            modal.remove();
+            loadUsers();
+          } catch (e) {
+            showToast(e.message || "Không lưu được người dùng.", true);
+          }
+        });
+      }
+
+      btnNew.addEventListener("click", () => openUserModal(null, null));
+
+      loadUsers();
+    </script>
+  </body>
+</html>
+
+

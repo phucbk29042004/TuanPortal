@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Shop</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+            <a href="cars.html" class="nav-link" data-nav="shop">Shop</a>
+            <a href="my-orders.html" class="nav-link" data-nav="orders">Đơn hàng</a>
+          </nav>
+          <div class="nav-cta">
+            <button class="btn btn-outline btn-sm" data-nav-login>Đăng nhập</button>
+            <button class="btn btn-outline btn-sm" data-nav-register>Đăng ký</button>
+            <button class="btn btn-outline btn-sm" data-nav-user style="display:none;" onclick="window.location.href='my-orders.html'">
+              Tài khoản
+            </button>
+            <button class="btn btn-primary btn-sm" data-nav-cart>Giỏ hàng</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <div class="section-title-row">
+            <div>
+              <h1 class="section-title">Shop</h1>
+              <p class="section-subtitle">Bộ lọc linh hoạt: hãng xe, năm sản xuất, giá, km, nhiên liệu…</p>
+            </div>
+          </div>
+
+          <section class="card-soft" style="padding: 14px 16px 12px; margin-bottom: 16px;">
+            <form id="filters" class="stack-md">
+              <div class="filters-row">
+                <div class="filter-group filter-wide">
+                  <label class="filter-label">Từ khóa</label>
+                  <input class="form-input filter-input" type="text" name="keyword" placeholder="Tên xe, mô tả..." />
+                </div>
+                <div class="filter-group">
+                  <label class="filter-label">Hãng xe</label>
+                  <input class="form-input filter-input" type="text" name="make" placeholder="Toyota, Honda..." />
+                </div>
+                <div class="filter-group">
+                  <label class="filter-label">Năm từ</label>
+                  <input class="form-input filter-input" type="number" name="yearFrom" min="1990" />
+                </div>
+                <div class="filter-group">
+                  <label class="filter-label">Năm đến</label>
+                  <input class="form-input filter-input" type="number" name="yearTo" min="1990" />
+                </div>
+              </div>
+              <div class="filters-row">
+                <div class="filter-group">
+                  <label class="filter-label">Giá tối đa (VND)</label>
+                  <input class="form-input filter-input" type="number" name="priceTo" min="0" />
+                </div>
+                <div class="filter-group">
+                  <label class="filter-label">Km tối đa</label>
+                  <input class="form-input filter-input" type="number" name="mileageTo" min="0" />
+                </div>
+                <div class="filter-group">
+                  <label class="filter-label">Hộp số</label>
+                  <select class="form-select filter-input" name="transmission">
+                    <option value="">Tất cả</option>
+                    <option value="Tự động">Tự động</option>
+                    <option value="Số tự động">Số tự động</option>
+                    <option value="Số sàn">Số sàn</option>
+                  </select>
+                </div>
+                <div class="filter-group">
+                  <label class="filter-label">Nhiên liệu</label>
+                  <select class="form-select filter-input" name="fuelType">
+                    <option value="">Tất cả</option>
+                    <option value="Xăng">Xăng</option>
+                    <option value="Dầu">Dầu</option>
+                    <option value="Điện">Điện</option>
+                  </select>
+                </div>
+                <div class="filter-group">
+                  <label class="filter-label">Xe nổi bật</label>
+                  <select class="form-select filter-input" name="featured">
+                    <option value="">Tất cả</option>
+                    <option value="true">Chỉ xe nổi bật</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <span class="text-xs text-muted">Nhấn “Lọc” để tải lại kết quả.</span>
+                <div class="row-center">
+                  <button type="button" class="btn btn-outline btn-sm" id="reset-filters">Xóa bộ lọc</button>
+                  <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <section>
+            <div id="cars-list" class="grid grid-3" style="margin-bottom: 14px;"></div>
+            <div class="pagination">
+              <div>
+                <span id="pagination-info">Trang 1</span>
+              </div>
+              <div class="row-center">
+                <button class="btn btn-outline btn-sm" id="prev-page">Trang trước</button>
+                <button class="btn btn-outline btn-sm" id="next-page">Trang sau</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <span>© <span id="year"></span> CarStore Portal.</span>
+          <span>Giao diện tông màu sáng, rõ ràng cho tìm kiếm xe.</span>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, formatKm, setupNav } from "./app.js";
+
+      setupNav("shop");
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      document.querySelector("[data-nav-login]").onclick = () => (window.location.href = "login.html");
+      document.querySelector("[data-nav-register]").onclick = () => (window.location.href = "register.html");
+
+      const params = new URLSearchParams(window.location.search);
+      let page = parseInt(params.get("page") || "1", 10) || 1;
+
+      async function loadCars() {
+        const form = document.getElementById("filters");
+        const fd = new FormData(form);
+        const q = new URLSearchParams();
+        q.set("page", page.toString());
+        q.set("pageSize", "12");
+        for (const [k, v] of fd.entries()) {
+          const value = String(v).trim();
+          if (!value) continue;
+          q.set(k, value);
+        }
+
+        const listEl = document.getElementById("cars-list");
+        listEl.innerHTML = '<div class="text-muted">Đang tải dữ liệu...</div>';
+
+        try {
+          const data = await apiFetch(`/cars?${q.toString()}`);
+          renderCars(data);
+        } catch (e) {
+          console.error(e);
+          listEl.innerHTML = `<div class="text-muted">Không tải được dữ liệu: ${e.message}</div>`;
+        }
+      }
+
+      function renderCars(data) {
+        const listEl = document.getElementById("cars-list");
+        listEl.innerHTML = "";
+        const items = data.items || data.Items || [];
+        const total = data.totalItems ?? data.totalItems ?? items.length;
+        const pageSize = data.pageSize ?? 12;
+        const current = data.page ?? page;
+
+        const maxPage = Math.max(1, Math.ceil(total / pageSize));
+        page = current;
+
+        document.getElementById("pagination-info").textContent = `Trang ${page} / ${maxPage} (${total} xe)`;
+
+        document.getElementById("prev-page").disabled = page <= 1;
+        document.getElementById("next-page").disabled = page >= maxPage;
+
+        if (!items.length) {
+          listEl.innerHTML = '<div class="text-muted">Không tìm thấy xe phù hợp với bộ lọc.</div>';
+          return;
+        }
+
+        for (const c of items) {
+          const card = document.createElement("article");
+          card.className = "card car-card";
+          card.innerHTML = `
+            <div class="car-img-wrap">
+              <img src="${c.imageUrl || "https://images.pexels.com/photos/358070/pexels-photo-358070.jpeg?auto=compress&cs=tinysrgb&w=1200"}" alt="${c.make} ${c.model}" class="car-img" />
+              <div class="car-tag-strip">
+                ${c.isFeatured ? '<span class="car-badge-featured">Nổi bật</span>' : ""}
+              </div>
+            </div>
+            <div class="car-body-main">
+              <div class="car-title-row">
+                <div class="car-title">${c.make} ${c.model}</div>
+                <div class="pill pill-soft">${c.year}</div>
+              </div>
+              <div class="car-meta">
+                <span>${formatKm(c.mileageKm ?? 0)}</span>
+              </div>
+            </div>
+            <div class="car-footer">
+              <div class="car-price-box">
+                <span class="car-label-muted">Giá bán</span>
+                <span class="price">${formatCurrencyVnd(c.price)}</span>
+              </div>
+              <button class="btn btn-outline btn-sm" data-id="${c.id}">Xem chi tiết</button>
+            </div>
+          `;
+          card.querySelector("button").addEventListener("click", () => {
+            window.location.href = `car-detail.html?id=${c.id}`;
+          });
+          listEl.appendChild(card);
+        }
+      }
+
+      document.getElementById("filters").addEventListener("submit", (e) => {
+        e.preventDefault();
+        page = 1;
+        loadCars();
+      });
+
+      document.getElementById("reset-filters").addEventListener("click", () => {
+        document.getElementById("filters").reset();
+        page = 1;
+        loadCars();
+      });
+
+      document.getElementById("prev-page").addEventListener("click", () => {
+        if (page > 1) {
+          page--;
+          loadCars();
+        }
+      });
+
+      document.getElementById("next-page").addEventListener("click", () => {
+        page++;
+        loadCars();
+      });
+
+      // If URL has #latest, pre-filter by newest
+      if (window.location.hash === "#latest") {
+        const yearFrom = new Date().getFullYear() - 1;
+        document.querySelector("[name=yearFrom]").value = yearFrom.toString();
+      }
+
+      loadCars();
+    </script>
+  </body>
+</html>
+
+

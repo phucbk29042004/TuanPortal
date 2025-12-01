@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Đơn hàng của tôi</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+            <a href="cars.html" class="nav-link" data-nav="shop">Shop</a>
+            <a href="my-orders.html" class="nav-link" data-nav="orders">Đơn hàng</a>
+          </nav>
+          <div class="nav-cta">
+            <button class="btn btn-outline btn-sm" data-nav-login>Đăng nhập</button>
+            <button class="btn btn-outline btn-sm" data-nav-register>Đăng ký</button>
+            <button class="btn btn-outline btn-sm" data-nav-user style="display:none;" onclick="window.location.href='profile.html'">
+              Tài khoản
+            </button>
+            <button class="btn btn-primary btn-sm" data-nav-cart>Giỏ hàng</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <div class="section-title-row">
+            <div>
+              <h1 class="section-title">Đơn hàng của tôi</h1>
+              <p class="section-subtitle">Theo dõi trạng thái đơn hàng và lịch sử mua xe.</p>
+            </div>
+          </div>
+
+          <section id="orders-section"></section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, setupNav, showToast } from "./app.js";
+
+      setupNav("orders");
+      document.querySelector("[data-nav-login]").onclick = () => (window.location.href = "login.html");
+      document.querySelector("[data-nav-register]").onclick = () => (window.location.href = "register.html");
+
+      async function loadOrders() {
+        const container = document.getElementById("orders-section");
+        container.innerHTML = '<div class="text-muted">Đang tải đơn hàng...</div>';
+        try {
+          const orders = await apiFetch("/orders");
+          renderOrders(orders);
+        } catch (e) {
+          container.innerHTML = `<div class="text-muted">Không tải được đơn hàng: ${e.message}</div>`;
+        }
+      }
+
+      function renderOrders(orders) {
+        const container = document.getElementById("orders-section");
+        if (!orders || !orders.length) {
+          container.innerHTML = '<div class="text-muted">Bạn chưa có đơn hàng nào.</div>';
+          return;
+        }
+
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Thời gian</th>
+                <th>Trạng thái</th>
+                <th>Tổng tiền</th>
+                <th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${orders
+                .map(
+                  (o) => `
+                <tr>
+                  <td>#${o.id}</td>
+                  <td>${new Date(o.createdAt).toLocaleString("vi-VN")}</td>
+                  <td>
+                    <span class="tag-status ${o.status}">
+                      <span class="tag-status-dot"></span>
+                      ${o.status}
+                    </span>
+                  </td>
+                  <td>${formatCurrencyVnd(o.totalAmount)}</td>
+                  <td>
+                    <div class="row-center">
+                      <button class="btn btn-outline btn-sm" data-id="${o.id}" data-action="view">Xem</button>
+                      ${
+                        o.status === "Pending" || o.status === "PendingPayment"
+                          ? '<button class="btn btn-primary btn-sm" data-action="pay" data-id="' + o.id + '">Thanh toán lại</button>'
+                          : ""
+                      }
+                    </div>
+                  </td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        container.innerHTML = "";
+        container.appendChild(wrap);
+
+        wrap.querySelectorAll("button[data-action='view']").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.id;
+            await showOrderDetail(id);
+          });
+        });
+
+        wrap.querySelectorAll("button[data-action='pay']").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.id;
+            await repayOrder(id);
+          });
+        });
+      }
+
+      async function repayOrder(id) {
+        // Điều hướng sang trang thanh toán với orderId để chọn lại phương thức
+        window.location.href = `checkout.html?orderId=${id}`;
+      }
+
+      async function showOrderDetail(id) {
+        const section = document.getElementById("orders-section");
+        try {
+          const o = await apiFetch(`/orders/${id}`);
+          const detail = document.createElement("div");
+          detail.className = "card-soft stack-md";
+          detail.style.marginTop = "16px";
+          detail.style.padding = "14px 16px 16px";
+          detail.innerHTML = `
+            <div class="row">
+              <div class="stack-sm">
+                <div class="text-sm"><strong>Chi tiết đơn #${o.id}</strong></div>
+                <div class="text-xs text-muted">${new Date(o.createdAt).toLocaleString("vi-VN")}</div>
+              </div>
+              <div class="row-center">
+                <span class="tag-status ${o.status}">
+                  <span class="tag-status-dot"></span>
+                  ${o.status}
+                </span>
+                <div class="price">${formatCurrencyVnd(o.totalAmount)}</div>
+              </div>
+            </div>
+            <div class="stack-sm text-sm">
+              ${o.items
+                .map(
+                  (i) => `
+                <div class="row">
+                  <span>${i.make} ${i.model} (x${i.quantity})</span>
+                  <span>${formatCurrencyVnd(i.lineAmount)}</span>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          `;
+          // remove previous detail card if any
+          const existing = section.querySelector(".card-soft.stack-md");
+          if (existing) existing.remove();
+          section.appendChild(detail);
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      loadOrders();
+    </script>
+  </body>
+</html>
+
+

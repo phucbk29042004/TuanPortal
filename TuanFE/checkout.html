@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Thanh toán</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+            <a href="cars.html" class="nav-link" data-nav="shop">Shop</a>
+            <a href="my-orders.html" class="nav-link" data-nav="orders">Đơn hàng</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <div class="section-title-row">
+            <div>
+              <h1 class="section-title">Thanh toán</h1>
+              <p class="section-subtitle">Xác nhận đơn hàng và chọn phương thức thanh toán.</p>
+            </div>
+          </div>
+
+          <section class="grid" style="grid-template-columns: minmax(0,1.3fr) minmax(0,0.8fr); gap:22px;">
+            <div id="summary" class="card-soft stack-md" style="padding:16px 18px 18px;">
+              <h2 class="text-sm" style="font-weight:600;">Tóm tắt giỏ hàng</h2>
+              <div id="summary-items" class="stack-sm text-sm text-muted">Đang tải...</div>
+            </div>
+
+            <aside class="card-soft stack-md" style="padding:16px 18px 18px;">
+              <div class="stack-sm">
+                <h2 class="text-sm" style="font-weight:600;">Chọn phương thức thanh toán</h2>
+                <div class="stack-sm">
+                  <label class="row-center text-sm">
+                    <input type="radio" name="provider" value="VNPay" checked />
+                    <span>VNPay</span>
+                  </label>
+                  <label class="row-center text-sm">
+                    <input type="radio" name="provider" value="MoMo" />
+                    <span>MoMo</span>
+                  </label>
+                </div>
+                <div class="row" style="margin-top:8px;">
+                  <span class="text-sm"><strong>Tổng thanh toán</strong></span>
+                  <span class="price" id="checkout-total">0</span>
+                </div>
+              </div>
+              <button id="btn-pay" class="btn btn-primary" style="width:100%;">Tạo đơn & thanh toán</button>
+              <div class="text-xs text-muted">
+                Demo: hệ thống sẽ tạo đơn hàng, tạo yêu cầu thanh toán và chuyển hướng tới trang giả lập cổng thanh toán.
+              </div>
+              <div id="checkout-error" class="form-error"></div>
+            </aside>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, showToast, getQueryParam } from "./app.js";
+
+      let totalAmount = 0;
+      const existingOrderId = getQueryParam("orderId");
+
+      async function loadSummary() {
+        const container = document.getElementById("summary-items");
+        container.textContent = "Đang tải dữ liệu...";
+        try {
+          if (existingOrderId) {
+            const order = await apiFetch(`/orders/${existingOrderId}`);
+            totalAmount = order.totalAmount || 0;
+            document.getElementById("checkout-total").textContent = formatCurrencyVnd(totalAmount);
+            if (!order.items || !order.items.length) {
+              container.textContent = "Đơn hàng này chưa có sản phẩm.";
+              return;
+            }
+            container.innerHTML = order.items
+              .map(
+                (i) => `
+              <div class="row">
+                <div class="text-sm">
+                  <strong>${i.make} ${i.model}</strong>
+                  <div class="text-xs text-muted">SL: ${i.quantity}</div>
+                </div>
+                <div class="text-sm">${formatCurrencyVnd(i.lineAmount)}</div>
+              </div>
+            `
+              )
+              .join("");
+          } else {
+            const cart = await apiFetch("/cart");
+            const items = cart.items || cart.Items || [];
+            totalAmount = cart.total || 0;
+            document.getElementById("checkout-total").textContent = formatCurrencyVnd(totalAmount);
+            if (!items.length) {
+              container.textContent = "Giỏ hàng đang trống. Vui lòng thêm xe trước khi thanh toán.";
+              return;
+            }
+            container.innerHTML = items
+              .map(
+                (i) => `
+              <div class="row">
+                <div class="text-sm">
+                  <strong>${i.make} ${i.model}</strong>
+                  <div class="text-xs text-muted">SL: ${i.quantity}</div>
+                </div>
+                <div class="text-sm">${formatCurrencyVnd(i.lineAmount)}</div>
+              </div>
+            `
+              )
+              .join("");
+          }
+        } catch (e) {
+          container.textContent = `Không tải được dữ liệu: ${e.message}`;
+        }
+      }
+
+      async function createOrderAndPayment() {
+        const errorEl = document.getElementById("checkout-error");
+        errorEl.textContent = "";
+        if (totalAmount <= 0) {
+          errorEl.textContent = "Giỏ hàng đang trống.";
+          return;
+        }
+        const provider = document.querySelector('input[name="provider"]:checked').value;
+        try {
+          let orderId = existingOrderId;
+          if (!orderId) {
+            const order = await apiFetch("/orders", { method: "POST" });
+            orderId = order.orderId;
+          }
+
+          await apiFetch("/payments/create", {
+            method: "POST",
+            body: JSON.stringify({ orderId: Number(orderId), provider }),
+          });
+
+          const providerLower = provider.toLowerCase();
+
+          if (providerLower === "vnpay") {
+            await apiFetch(`/payments/vnpay-return?orderId=${orderId}&status=success`, { method: "GET" });
+          } else if (providerLower === "momo") {
+            await apiFetch(`/payments/momo-return?orderId=${orderId}&status=success`, { method: "GET" });
+          }
+
+          showToast("Thanh toán thành công.");
+          window.location.href = "my-orders.html";
+        } catch (e) {
+          errorEl.textContent = e.message || "Không tạo được thanh toán.";
+        }
+      }
+
+      document.getElementById("btn-pay").addEventListener("click", createOrderAndPayment);
+
+      loadSummary();
+    </script>
+  </body>
+</html>
+
+

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Admin Cars</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Admin</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="admin-dashboard.html" class="nav-link">Dashboard</a>
+            <a href="admin-cars.html" class="nav-link nav-link-active">Quản lý xe</a>
+            <a href="admin-orders.html" class="nav-link">Đơn hàng</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container stack-lg">
+          <section class="section-title-row">
+            <div>
+              <h1 class="section-title">Quản lý xe</h1>
+              <p class="section-subtitle">Xem, chỉnh sửa trạng thái hoạt động / nổi bật của xe.</p>
+            </div>
+          </section>
+
+          <section id="cars-admin-section"></section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, setupNav, showToast } from "./app.js";
+
+      setupNav();
+
+      async function loadCars() {
+        const container = document.getElementById("cars-admin-section");
+        container.innerHTML = '<div class="text-muted">Đang tải dữ liệu xe...</div>';
+        try {
+          const cars = await apiFetch("/admin/cars");
+          renderCars(cars);
+        } catch (e) {
+          container.innerHTML = `<div class="text-muted">Không tải được dữ liệu xe: ${e.message}</div>`;
+        }
+      }
+
+      function renderCars(cars) {
+        const container = document.getElementById("cars-admin-section");
+        if (!cars || !cars.length) {
+          container.innerHTML = '<div class="text-muted">Chưa có xe nào trong hệ thống.</div>';
+          return;
+        }
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Xe</th>
+                <th>Năm</th>
+                <th>Giá</th>
+                <th>Km</th>
+                <th>Nổi bật</th>
+                <th>Hoạt động</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${cars
+                .map(
+                  (c) => `
+                <tr data-id="${c.id}">
+                  <td>${c.id}</td>
+                  <td>${c.make} ${c.model}</td>
+                  <td>${c.year}</td>
+                  <td>${formatCurrencyVnd(c.price)}</td>
+                  <td>${(c.mileageKm ?? 0).toLocaleString("vi-VN")}</td>
+                  <td><input type="checkbox" data-field="isFeatured" ${c.isFeatured ? "checked" : ""} /></td>
+                  <td><input type="checkbox" data-field="isActive" ${c.isActive ? "checked" : ""} /></td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        container.innerHTML = "";
+        container.appendChild(wrap);
+
+        wrap.querySelectorAll("input[type=checkbox]").forEach((cb) => {
+          cb.addEventListener("change", async () => {
+            const tr = cb.closest("tr");
+            const id = tr.dataset.id;
+            const isFeatured = tr.querySelector('input[data-field="isFeatured"]').checked;
+            const isActive = tr.querySelector('input[data-field="isActive"]').checked;
+            try {
+              const car = cars.find((x) => String(x.id) === String(id));
+              const payload = {
+                make: car.make,
+                model: car.model,
+                year: car.year,
+                price: car.price,
+                mileageKm: car.mileageKm,
+                transmission: car.transmission,
+                fuelType: car.fuelType,
+                color: car.color,
+                imageUrl: car.imageUrl,
+                description: car.description,
+                isFeatured,
+                isActive,
+              };
+              await apiFetch(`/cars/${id}`, {
+                method: "PUT",
+                body: JSON.stringify(payload),
+              });
+              showToast("Đã cập nhật xe.");
+            } catch (e) {
+              showToast(e.message || "Không cập nhật được xe.", true);
+            }
+          });
+        });
+      }
+
+      loadCars();
+    </script>
+  </body>
+</html>
+
+

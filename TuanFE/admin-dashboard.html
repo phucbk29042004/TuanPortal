@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Admin Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Admin</div>
+            </div>
+          </div>
+          <nav class="nav-links"></nav>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container" style="display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;">
+          <aside class="card-soft stack-md" style="padding:16px 16px 18px;align-self:flex-start;min-height:260px;justify-content:space-between;">
+            <div class="stack-md">
+              <div class="section-title" style="font-size:18px;">Admin</div>
+              <nav class="stack-sm text-sm">
+                <button class="btn btn-outline btn-sm" data-section="overview" style="width:100%;justify-content:flex-start;">Tổng quan</button>
+                <button class="btn btn-outline btn-sm" data-section="users" style="width:100%;justify-content:flex-start;">Quản lý người dùng</button>
+                <button class="btn btn-outline btn-sm" data-section="cars" style="width:100%;justify-content:flex-start;">Quản lý xe</button>
+                <button class="btn btn-outline btn-sm" data-section="orders" style="width:100%;justify-content:flex-start;">Quản lý đơn hàng</button>
+              </nav>
+            </div>
+            <button id="admin-logout" class="btn btn-outline btn-sm">Đăng xuất</button>
+          </aside>
+
+          <div class="stack-lg" id="admin-content"></div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, setupNav, showToast, logout, formatKm } from "./app.js";
+
+      setupNav();
+
+      const content = document.getElementById("admin-content");
+
+      async function showSection(name) {
+        if (name === "overview") {
+          await renderOverview();
+        } else if (name === "users") {
+          await renderUsers();
+        } else if (name === "cars") {
+          await renderCars();
+        } else if (name === "orders") {
+          await renderOrders();
+        }
+      }
+
+      async function renderOverview() {
+        content.innerHTML = `
+          <section class="section-title-row">
+            <div>
+              <h1 class="section-title">Tổng quan hệ thống</h1>
+              <p class="section-subtitle">Doanh thu và đơn hàng theo ngày / tháng / năm, kèm phân bổ phương thức thanh toán.</p>
+            </div>
+          </section>
+          <section class="grid" style="grid-template-columns: repeat(auto-fit,minmax(220px,1fr));">
+            <article class="card-soft stack-sm" style="padding:16px 18px 16px;">
+              <div class="text-sm text-muted">Tổng số xe</div>
+              <div class="section-title" id="stat-total-cars">–</div>
+            </article>
+            <article class="card-soft stack-sm" style="padding:16px 18px 16px;">
+              <div class="text-sm text-muted">Tổng số đơn hàng</div>
+              <div class="section-title" id="stat-total-orders">–</div>
+            </article>
+            <article class="card-soft stack-sm" style="padding:16px 18px 16px;">
+              <div class="text-sm text-muted">Tổng số người dùng</div>
+              <div class="section-title" id="stat-total-users">–</div>
+            </article>
+          </section>
+          <section class="grid" style="grid-template-columns: minmax(0,1.1fr) minmax(0,0.9fr);">
+            <article class="card-soft stack-md" style="padding:16px 18px 16px;">
+              <div class="row">
+                <div class="stack-sm">
+                  <div class="text-sm text-muted">Doanh thu</div>
+                  <div class="row">
+                    <span class="text-sm">Hôm nay</span>
+                    <span class="price" id="stat-revenue-today">–</span>
+                  </div>
+                  <div class="row">
+                    <span class="text-sm">Tháng này</span>
+                    <span class="price" id="stat-revenue-month">–</span>
+                  </div>
+                  <div class="row">
+                    <span class="text-sm">Năm nay</span>
+                    <span class="price" id="stat-revenue-year">–</span>
+                  </div>
+                </div>
+                <div class="stack-sm text-sm">
+                  <div class="text-sm text-muted">Đơn hàng</div>
+                  <div>Hôm nay: <strong id="stat-orders-today">–</strong></div>
+                  <div>Tháng này: <strong id="stat-orders-month">–</strong></div>
+                  <div>Năm nay: <strong id="stat-orders-year">–</strong></div>
+                </div>
+              </div>
+            </article>
+            <article class="card-soft stack-md" style="padding:16px 18px 16px;align-items:center;justify-content:center;">
+              <div class="text-sm text-muted" style="align-self:flex-start;">Biểu đồ phương thức thanh toán</div>
+              <svg id="payment-pie" viewBox="0 0 32 32" width="160" height="160"></svg>
+              <div id="payment-legend" class="stack-sm text-sm" style="align-self:flex-start;"></div>
+            </article>
+          </section>
+        `;
+
+        try {
+          const stats = await apiFetch("/admin/stats");
+          document.getElementById("stat-total-cars").textContent = stats.totalCars;
+          document.getElementById("stat-total-orders").textContent = stats.totalOrders;
+          document.getElementById("stat-total-users").textContent = stats.totalUsers;
+          document.getElementById("stat-revenue-today").textContent = formatCurrencyVnd(stats.revenueToday);
+          document.getElementById("stat-revenue-month").textContent = formatCurrencyVnd(stats.revenueThisMonth);
+          document.getElementById("stat-revenue-year").textContent = formatCurrencyVnd(stats.revenueThisYear);
+          document.getElementById("stat-orders-today").textContent = stats.ordersToday;
+          document.getElementById("stat-orders-month").textContent = stats.ordersThisMonth;
+          document.getElementById("stat-orders-year").textContent = stats.ordersThisYear;
+          renderPaymentPie(stats.paymentMethods || []);
+        } catch (e) {
+          showToast("Không lấy được thống kê admin (cần quyền Admin).", true);
+        }
+      }
+
+      async function renderUsers() {
+        content.innerHTML = `
+          <section class="section-title-row">
+            <div>
+              <h1 class="section-title">Quản lý người dùng</h1>
+              <p class="section-subtitle">Thêm / sửa / khóa người dùng.</p>
+            </div>
+            <button id="btn-new-user" class="btn btn-primary btn-sm">Thêm người dùng</button>
+          </section>
+          <section id="users-admin-section"></section>
+        `;
+        const container = document.getElementById("users-admin-section");
+        const btnNew = document.getElementById("btn-new-user");
+
+        async function loadUsers() {
+          container.innerHTML = '<div class="text-muted">Đang tải người dùng...</div>';
+          try {
+            const users = await apiFetch("/admin/users");
+            if (!users || !users.length) {
+              container.innerHTML = '<div class="text-muted">Chưa có người dùng.</div>';
+              return;
+            }
+            const wrap = document.createElement("div");
+            wrap.className = "table-wrap";
+            wrap.innerHTML = `
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Quyền</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${users
+                    .map(
+                      (u) => `
+                    <tr data-id="${u.id}">
+                      <td>${u.id}</td>
+                      <td>${u.fullName}</td>
+                      <td>${u.email}</td>
+                      <td>${u.role}</td>
+                      <td>${u.isActive ? "Hoạt động" : "Khóa"}</td>
+                      <td class="text-right">
+                        <button class="btn btn-outline btn-sm" data-action="edit">Sửa</button>
+                        <button class="btn btn-outline btn-sm" data-action="delete">Xóa</button>
+                      </td>
+                    </tr>
+                  `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            `;
+            container.innerHTML = "";
+            container.appendChild(wrap);
+
+            wrap.querySelectorAll("button[data-action='edit']").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const id = btn.closest("tr").dataset.id;
+                openUserModal(id, users.find((u) => String(u.id) === String(id)), loadUsers);
+              });
+            });
+
+            wrap.querySelectorAll("button[data-action='delete']").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const id = btn.closest("tr").dataset.id;
+                if (!confirm("Xóa người dùng này?")) return;
+                try {
+                  await apiFetch(`/admin/users/${id}`, { method: "DELETE" });
+                  showToast("Đã xóa người dùng.");
+                  loadUsers();
+                } catch (e) {
+                  showToast(e.message || "Không xóa được người dùng.", true);
+                }
+              });
+            });
+          } catch (e) {
+            container.innerHTML = `<div class="text-muted">Không tải được người dùng: ${e.message}</div>`;
+          }
+        }
+
+        btnNew.addEventListener("click", () => openUserModal(null, null, loadUsers));
+        loadUsers();
+      }
+
+      function openUserModal(id, user, onSaved) {
+        const isNew = !id;
+        const modal = document.createElement("div");
+        modal.className = "card-soft stack-md";
+        Object.assign(modal.style, {
+          padding: "16px 18px 18px",
+          maxWidth: "420px",
+          position: "fixed",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          zIndex: "60",
+          background: "#fff",
+        });
+        modal.innerHTML = `
+          <div class="stack-sm">
+            <div class="section-title" style="font-size:18px;">${isNew ? "Thêm người dùng" : "Sửa người dùng"}</div>
+            <div class="form-field">
+              <label class="form-label">Họ tên</label>
+              <input class="form-input" type="text" id="u-fullName" value="${user?.fullName || ""}" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Email</label>
+              <input class="form-input" type="email" id="u-email" value="${user?.email || ""}" ${isNew ? "" : "disabled"} />
+            </div>
+            <div class="form-field">
+              <label class="form-label">Quyền</label>
+              <select class="form-select" id="u-role">
+                <option value="User" ${user?.role === "User" ? "selected" : ""}>User</option>
+                <option value="Admin" ${user?.role === "Admin" ? "selected" : ""}>Admin</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Trạng thái</label>
+              <select class="form-select" id="u-active">
+                <option value="true" ${user?.isActive !== false ? "selected" : ""}>Hoạt động</option>
+                <option value="false" ${user?.isActive === false ? "selected" : ""}>Khóa</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Mật khẩu (để trống nếu không đổi)</label>
+              <input class="form-input" type="password" id="u-password" />
+            </div>
+            <div class="row">
+              <button class="btn btn-outline btn-sm" id="u-cancel">Hủy</button>
+              <button class="btn btn-primary btn-sm" id="u-save">Lưu</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.querySelector("#u-cancel").addEventListener("click", () => modal.remove());
+        modal.querySelector("#u-save").addEventListener("click", async () => {
+          const fullName = modal.querySelector("#u-fullName").value.trim();
+          const email = modal.querySelector("#u-email").value.trim();
+          const role = modal.querySelector("#u-role").value;
+          const isActive = modal.querySelector("#u-active").value === "true";
+          const password = modal.querySelector("#u-password").value || null;
+          if (!fullName || !email) {
+            alert("Họ tên và email không được để trống.");
+            return;
+          }
+          try {
+            if (isNew) {
+              await apiFetch("/admin/users", {
+                method: "POST",
+                body: JSON.stringify({ fullName, email, role, isActive, password }),
+              });
+            } else {
+              await apiFetch(`/admin/users/${id}`, {
+                method: "PUT",
+                body: JSON.stringify({ fullName, email, role, isActive, password }),
+              });
+            }
+            showToast("Đã lưu người dùng.");
+            modal.remove();
+            onSaved && onSaved();
+          } catch (e) {
+            showToast(e.message || "Không lưu được người dùng.", true);
+          }
+        });
+      }
+
+      async function renderCars() {
+        content.innerHTML = `
+          <section class="section-title-row">
+            <div>
+              <h1 class="section-title">Quản lý xe</h1>
+              <p class="section-subtitle">Xem, chỉnh sửa trạng thái hoạt động / nổi bật của xe.</p>
+            </div>
+          </section>
+          <section id="cars-admin-section"></section>
+        `;
+        const container = document.getElementById("cars-admin-section");
+        container.innerHTML = '<div class="text-muted">Đang tải dữ liệu xe...</div>';
+        try {
+          const cars = await apiFetch("/admin/cars");
+          if (!cars || !cars.length) {
+            container.innerHTML = '<div class="text-muted">Chưa có xe nào trong hệ thống.</div>';
+            return;
+          }
+          const wrap = document.createElement("div");
+          wrap.className = "table-wrap";
+          wrap.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Xe</th>
+                  <th>Năm</th>
+                  <th>Giá</th>
+                  <th>Km</th>
+                  <th>Nổi bật</th>
+                  <th>Hoạt động</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${cars
+                  .map(
+                    (c) => `
+                  <tr data-id="${c.id}">
+                    <td>${c.id}</td>
+                    <td>${c.make} ${c.model}</td>
+                    <td>${c.year}</td>
+                    <td>${formatCurrencyVnd(c.price)}</td>
+                    <td>${formatKm(c.mileageKm ?? 0)}</td>
+                    <td><input type="checkbox" data-field="isFeatured" ${c.isFeatured ? "checked" : ""} /></td>
+                    <td><input type="checkbox" data-field="isActive" ${c.isActive ? "checked" : ""} /></td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          `;
+          container.innerHTML = "";
+          container.appendChild(wrap);
+
+          wrap.querySelectorAll("input[type=checkbox]").forEach((cb) => {
+            cb.addEventListener("change", async () => {
+              const tr = cb.closest("tr");
+              const id = tr.dataset.id;
+              const isFeatured = tr.querySelector('input[data-field="isFeatured"]').checked;
+              const isActive = tr.querySelector('input[data-field="isActive"]').checked;
+              try {
+                const car = cars.find((x) => String(x.id) === String(id));
+                const payload = {
+                  make: car.make,
+                  model: car.model,
+                  year: car.year,
+                  price: car.price,
+                  mileageKm: car.mileageKm,
+                  transmission: car.transmission,
+                  fuelType: car.fuelType,
+                  color: car.color,
+                  imageUrl: car.imageUrl,
+                  description: car.description,
+                  isFeatured,
+                  isActive,
+                };
+                await apiFetch(`/cars/${id}`, {
+                  method: "PUT",
+                  body: JSON.stringify(payload),
+                });
+                showToast("Đã cập nhật xe.");
+              } catch (e) {
+                showToast(e.message || "Không cập nhật được xe.", true);
+              }
+            });
+          });
+        } catch (e) {
+          container.innerHTML = `<div class="text-muted">Không tải được dữ liệu xe: ${e.message}</div>`;
+        }
+      }
+
+      async function renderOrders() {
+        content.innerHTML = `
+          <section class="section-title-row">
+            <div>
+              <h1 class="section-title">Đơn hàng (Admin)</h1>
+              <p class="section-subtitle">Xem và cập nhật trạng thái đơn hàng.</p>
+            </div>
+            <div class="row-center">
+              <label class="filter-label">Lọc trạng thái</label>
+              <select id="status-filter" class="form-select filter-input" style="min-width:160px;">
+                <option value="">Tất cả</option>
+                <option value="Pending">Pending</option>
+                <option value="PendingPayment">PendingPayment</option>
+                <option value="Paid">Paid</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </section>
+          <section id="admin-orders-section"></section>
+        `;
+        const filter = document.getElementById("status-filter");
+        const container = document.getElementById("admin-orders-section");
+
+        filter.addEventListener("change", loadOrders);
+
+        async function loadOrders() {
+          container.innerHTML = '<div class="text-muted">Đang tải đơn hàng...</div>';
+          try {
+            const q = new URLSearchParams();
+            q.set("page", "1");
+            q.set("pageSize", "50");
+            if (filter.value) q.set("status", filter.value);
+            const data = await apiFetch(`/admin/orders?${q.toString()}`);
+            const orders = data.items || data.Items || [];
+            if (!orders.length) {
+              container.innerHTML = '<div class="text-muted">Không có đơn hàng phù hợp.</div>';
+              return;
+            }
+            const wrap = document.createElement("div");
+            wrap.className = "table-wrap";
+            wrap.innerHTML = `
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>UserId</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th>Tổng tiền</th>
+                    <th>Cập nhật trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${orders
+                    .map(
+                      (o) => `
+                    <tr data-id="${o.id}">
+                      <td>${o.id}</td>
+                      <td>${o.userId}</td>
+                      <td>${new Date(o.createdAt).toLocaleString("vi-VN")}</td>
+                      <td>${o.status}</td>
+                      <td>${formatCurrencyVnd(o.totalAmount)}</td>
+                      <td>
+                        <select class="form-select" data-field="status">
+                          <option value="Pending" ${o.status === "Pending" ? "selected" : ""}>Pending</option>
+                          <option value="PendingPayment" ${o.status === "PendingPayment" ? "selected" : ""}>PendingPayment</option>
+                          <option value="Paid" ${o.status === "Paid" ? "selected" : ""}>Paid</option>
+                          <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
+                          <option value="Cancelled" ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                        </select>
+                      </td>
+                    </tr>
+                  `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            `;
+            container.innerHTML = "";
+            container.appendChild(wrap);
+
+            wrap.querySelectorAll('select[data-field="status"]').forEach((sel) => {
+              sel.addEventListener("change", async () => {
+                const tr = sel.closest("tr");
+                const id = tr.dataset.id;
+                const status = sel.value;
+                try {
+                  await apiFetch(`/admin/orders/${id}/status`, {
+                    method: "PUT",
+                    body: JSON.stringify({ status }),
+                  });
+                  showToast("Đã cập nhật trạng thái đơn hàng.");
+                  loadOrders();
+                } catch (e) {
+                  showToast(e.message || "Không cập nhật được trạng thái đơn hàng.", true);
+                }
+              });
+            });
+          } catch (e) {
+            container.innerHTML = `<div class="text-muted">Không tải được đơn hàng: ${e.message}</div>`;
+          }
+        }
+
+        loadOrders();
+      }
+
+      function renderPaymentPie(methods) {
+        const svg = document.getElementById("payment-pie");
+        const legend = document.getElementById("payment-legend");
+        svg.innerHTML = "";
+        legend.innerHTML = "";
+        if (!methods.length) {
+          legend.textContent = "Chưa có dữ liệu thanh toán.";
+          return;
+        }
+        const totalAmount = methods.reduce((s, m) => s + m.amount, 0) || 1;
+        let cumulative = 0;
+        const colors = ["#4f46e5", "#22c55e", "#f97316", "#ec4899", "#06b6d4"];
+
+        methods.forEach((m, idx) => {
+          const value = m.amount / totalAmount;
+          const [startX, startY] = polarToCartesian(cumulative);
+          cumulative += value;
+          const [endX, endY] = polarToCartesian(cumulative);
+          const largeArcFlag = value > 0.5 ? 1 : 0;
+          const d = [
+            `M 16 16`,
+            `L ${16 + startX} ${16 + startY}`,
+            `A 16 16 0 ${largeArcFlag} 1 ${16 + endX} ${16 + endY}`,
+            "Z",
+          ].join(" ");
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", d);
+          path.setAttribute("fill", colors[idx % colors.length]);
+          svg.appendChild(path);
+
+          const item = document.createElement("div");
+          item.className = "row-center";
+          item.innerHTML = `<span style="width:10px;height:10px;border-radius:999px;background:${colors[idx % colors.length]};display:inline-block;"></span>
+            <span>${m.provider}: ${(m.amount / totalAmount * 100).toFixed(1)}%</span>`;
+          legend.appendChild(item);
+        });
+      }
+
+      function polarToCartesian(t) {
+        const angle = 2 * Math.PI * t - Math.PI / 2;
+        return [Math.cos(angle) * 16, Math.sin(angle) * 16];
+      }
+
+      document.getElementById("admin-logout").addEventListener("click", () => {
+        logout();
+      });
+
+      document.querySelectorAll("[data-section]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          showSection(btn.getAttribute("data-section"));
+        });
+      });
+
+      showSection("overview");
+    </script>
+  </body>
+</html>
+
+

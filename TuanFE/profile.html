@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Thông tin tài khoản</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+            <a href="cars.html" class="nav-link" data-nav="shop">Shop</a>
+            <a href="my-orders.html" class="nav-link" data-nav="orders">Đơn hàng</a>
+          </nav>
+          <div class="nav-cta">
+            <button class="btn btn-outline btn-sm" data-nav-login>Đăng nhập</button>
+            <button class="btn btn-outline btn-sm" data-nav-register>Đăng ký</button>
+            <button class="btn btn-outline btn-sm" data-nav-user style="display:none;" onclick="window.location.href='profile.html'">
+              Tài khoản
+            </button>
+            <button class="btn btn-primary btn-sm" data-nav-cart>Giỏ hàng</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <section class="card form-card stack-md" style="padding:22px 22px 20px; max-width:520px;">
+            <div class="stack-sm">
+              <span class="badge">Thông tin tài khoản</span>
+              <h1 class="section-title" style="margin:6px 0 0;">Hồ sơ cá nhân</h1>
+              <p class="section-subtitle">Xem và cập nhật một số thông tin cơ bản của bạn.</p>
+            </div>
+
+            <form id="profile-form" class="stack-md">
+              <div class="form-field">
+                <label class="form-label">Họ tên</label>
+                <input class="form-input" type="text" name="fullName" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Email</label>
+                <input class="form-input" type="email" name="email" disabled />
+                <div class="form-helper">Email dùng để đăng nhập, không thể thay đổi.</div>
+              </div>
+              <div class="form-field">
+                <label class="form-label">Trạng thái</label>
+                <input class="form-input" type="text" name="status" disabled />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Ngày tạo tài khoản</label>
+                <input class="form-input" type="text" name="createdAt" disabled />
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;">Lưu thay đổi</button>
+              <div id="profile-message" class="form-helper"></div>
+              <div id="profile-error" class="form-error"></div>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, setupNav, showToast } from "./app.js";
+
+      setupNav(); // không cần highlight riêng, giữ nguyên trang hiện tại
+      document.querySelector("[data-nav-login]").onclick = () => (window.location.href = "login.html");
+      document.querySelector("[data-nav-register]").onclick = () => (window.location.href = "register.html");
+
+      const form = document.getElementById("profile-form");
+      const msgEl = document.getElementById("profile-message");
+      const errEl = document.getElementById("profile-error");
+
+      let currentUserId = null;
+
+      async function loadProfile() {
+        msgEl.textContent = "Đang tải thông tin tài khoản...";
+        errEl.textContent = "";
+        try {
+          const me = await apiFetch("/auth/me");
+          currentUserId = me.id;
+          form.fullName.value = me.fullName || "";
+          form.email.value = me.email || "";
+          form.status.value = me.isActive ? "Đang hoạt động" : "Đã khóa";
+          form.createdAt.value = new Date(me.createdAt).toLocaleString("vi-VN");
+          msgEl.textContent = "";
+        } catch (e) {
+          errEl.textContent = e.message || "Không tải được thông tin tài khoản.";
+          msgEl.textContent = "";
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!currentUserId) return;
+        msgEl.textContent = "Đang lưu thay đổi...";
+        errEl.textContent = "";
+
+        const fullName = form.fullName.value.trim();
+        if (!fullName) {
+          errEl.textContent = "Họ tên không được để trống.";
+          msgEl.textContent = "";
+          return;
+        }
+
+        try {
+          const payload = {
+            fullName,
+            isActive: true, // người dùng thường không đổi được trạng thái, giữ true
+          };
+          await apiFetch(`/users/${currentUserId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          msgEl.textContent = "Đã cập nhật thông tin.";
+          showToast("Cập nhật hồ sơ thành công.");
+        } catch (e) {
+          errEl.textContent = e.message || "Không lưu được thay đổi.";
+          msgEl.textContent = "";
+        }
+      });
+
+      loadProfile();
+    </script>
+  </body>
+</html>
+
+

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Trang chủ</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+            <a href="cars.html" class="nav-link" data-nav="shop">Shop</a>
+            <a href="my-orders.html" class="nav-link" data-nav="orders">Đơn hàng</a>
+          </nav>
+          <div class="nav-cta">
+            <button class="btn btn-outline btn-sm" data-nav-login>Đăng nhập</button>
+            <button class="btn btn-outline btn-sm" data-nav-register>Đăng ký</button>
+            <button class="btn btn-outline btn-sm" data-nav-user style="display:none;" onclick="window.location.href='my-orders.html'">
+              Tài khoản
+            </button>
+            <button class="btn btn-primary btn-sm" data-nav-cart>Giỏ hàng</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <section class="hero">
+            <div>
+              <div class="hero-eyebrow badge">
+                <span>Trải nghiệm lái mới</span>
+                <span>•</span>
+                <span>Giao dịch an toàn</span>
+              </div>
+              <h1 class="hero-title">
+                Cổng thương mại điện tử xe hơi
+                <span class="hero-accent">sáng, sang, & hiện đại.</span>
+              </h1>
+              <p class="hero-subtitle">
+                Khám phá kho xe chọn lọc, so sánh chi tiết và đặt cọc trực tuyến chỉ trong vài phút.
+              </p>
+              <div class="hero-actions">
+                <button class="btn btn-primary" onclick="window.location.href='cars.html'">
+                  Khám phá xe ngay
+                </button>
+                <button class="btn btn-outline" onclick="window.location.href='cars.html#latest'">
+                  Xe mới đăng hôm nay
+                </button>
+              </div>
+              <div class="hero-metas">
+                <div class="chip">
+                  <span class="chip-dot"></span> Giao dịch an toàn
+                </div>
+                <div class="chip">Thanh toán VNPay / MoMo</div>
+                <div class="chip">Theo dõi đơn hàng trực tuyến</div>
+              </div>
+            </div>
+
+            <div class="hero-visual">
+              <div class="hero-card-main card">
+                <div class="hero-image">
+                  <img src="https://images.pexels.com/photos/799443/pexels-photo-799443.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Xe nổi bật" />
+                  <div class="hero-floating">
+                    <span class="hero-floating-dot"></span>
+                    <span>Đang có xe ưu đãi</span>
+                  </div>
+                  <div class="hero-floating-pill">
+                    <div class="hero-stat-pill">
+                      <span>Đã bán</span>
+                      <strong>1.2K+</strong>
+                    </div>
+                    <div class="hero-stat-pill">
+                      <span>Đánh giá</span>
+                      <strong>4.9/5</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="hero-card-secondary card-soft stack-sm">
+                <div style="padding: 12px 14px 10px;">
+                  <div class="row">
+                    <div>
+                  <div class="text-xs text-muted">Trải nghiệm chuẩn showroom</div>
+                      <div style="font-size: 16px; font-weight: 600;">Khách hàng hài lòng</div>
+                    </div>
+                    <div class="pill pill-soft">Thực tế từ hệ thống</div>
+                  </div>
+                </div>
+                <div class="stack-sm" style="padding: 0 14px 12px;">
+                  <div class="row">
+                    <div class="row-center text-sm">
+                      <span class="chip-dot"></span>
+                      <span>Tư vấn chọn xe 1-1</span>
+                    </div>
+                    <div class="text-sm"><strong>Chuyên gia xe riêng của bạn</strong></div>
+                  </div>
+                  <div class="row">
+                    <div class="row-center text-sm">
+                      <span class="chip-dot" style="background:#22c55e;"></span>
+                      <span>Thanh toán linh hoạt</span>
+                    </div>
+                    <div class="text-sm"><strong>Tiền mặt / thẻ / VNPay</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section style="margin-bottom: 26px;">
+            <div class="section-title-row">
+              <div>
+                <h2 class="section-title">Xe mới đăng</h2>
+                <p class="section-subtitle">Những mẫu xe vừa cập nhật trong hệ thống.</p>
+              </div>
+              <a href="cars.html#latest" class="text-sm car-detail-link">Xem tất cả xe mới</a>
+            </div>
+            <div id="latest-cars" class="grid grid-3"></div>
+          </section>
+
+          <section>
+            <div class="section-title-row">
+              <div>
+                <h2 class="section-title">Xe nổi bật</h2>
+                <p class="section-subtitle">Lựa chọn được nhiều khách hàng quan tâm.</p>
+              </div>
+              <a href="cars.html" class="text-sm car-detail-link">Tới Shop</a>
+            </div>
+            <div id="featured-cars" class="grid grid-3"></div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <span>© <span id="year"></span> CarStore Portal.</span>
+          <span>Giao diện tông màu sáng, tối ưu cho trải nghiệm thương mại điện tử xe hơi.</span>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatKm, setupNav } from "./app.js";
+
+      setupNav("home");
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      document.querySelector("[data-nav-login]").onclick = () => (window.location.href = "login.html");
+      document.querySelector("[data-nav-register]").onclick = () => (window.location.href = "register.html");
+
+      async function loadLatest() {
+        try {
+          const cars = await apiFetch("/cars/latest?take=6");
+          renderCars("latest-cars", cars);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      async function loadFeatured() {
+        try {
+          const cars = await apiFetch("/cars/featured?take=6");
+          renderCars("featured-cars", cars, true);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      function renderCars(containerId, cars, markFeatured = false) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+        if (!cars || cars.length === 0) {
+          container.innerHTML = '<div class="text-muted">Chưa có xe nào.</div>';
+          return;
+        }
+        for (const c of cars) {
+          const card = document.createElement("article");
+          card.className = "card car-card";
+          card.innerHTML = `
+            <div class="car-img-wrap">
+              <img src="${c.imageUrl || "https://images.pexels.com/photos/210019/pexels-photo-210019.jpeg?auto=compress&cs=tinysrgb&w=1200"}" alt="${c.make} ${c.model}" class="car-img" />
+              <div class="car-tag-strip">
+                ${markFeatured || c.isFeatured ? '<span class="car-badge-featured">Nổi bật</span>' : ""}
+              </div>
+            </div>
+            <div class="car-body-main">
+              <div class="car-title-row">
+                <div class="car-title">${c.make} ${c.model}</div>
+                <div class="pill pill-soft">${c.year}</div>
+              </div>
+              <div class="car-meta">
+                <span>${formatKm(c.mileageKm ?? 0)}</span>
+              </div>
+            </div>
+            <div class="car-footer">
+              <div class="car-price-box">
+                <span class="car-label-muted">Giá bán</span>
+                <span class="price">${formatCurrencyVnd(c.price)}</span>
+              </div>
+              <button class="btn btn-outline btn-sm" data-id="${c.id}">Xem chi tiết</button>
+            </div>
+          `;
+          card.querySelector("button").addEventListener("click", () => {
+            window.location.href = `car-detail.html?id=${c.id}`;
+          });
+          container.appendChild(card);
+        }
+      }
+
+      loadLatest();
+      loadFeatured();
+    </script>
+  </body>
+</html>
+
+

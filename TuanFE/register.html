@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Đăng ký</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <section class="card form-card stack-md" style="padding:22px 22px 20px;">
+            <div class="stack-sm" style="text-align:center;">
+              <span class="badge">Tham gia CarStore</span>
+              <h1 class="section-title" style="margin:6px 0 0;">Đăng ký tài khoản</h1>
+              <p class="section-subtitle">Tạo tài khoản để lưu giỏ hàng, đơn hàng và thông tin giao dịch.</p>
+            </div>
+
+            <form id="register-form" class="stack-md">
+              <div class="form-field">
+                <label class="form-label">Họ tên</label>
+                <input class="form-input" type="text" name="fullName" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Email</label>
+                <input class="form-input" type="email" name="email" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Mật khẩu</label>
+                <input class="form-input" type="password" name="password" required minlength="3" />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Đăng ký</button>
+              <div class="text-xs text-muted" style="text-align:center;">
+                Đã có tài khoản? <a href="login.html" class="car-detail-link">Đăng nhập</a>
+              </div>
+              <div id="register-error" class="form-error"></div>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, setToken, showToast } from "./app.js";
+
+      const form = document.getElementById("register-form");
+      const errorEl = document.getElementById("register-error");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorEl.textContent = "";
+
+        const fd = new FormData(form);
+        const payload = {
+          fullName: fd.get("fullName"),
+          email: fd.get("email"),
+          password: fd.get("password"),
+          isAdmin: false,
+        };
+
+        try {
+          const res = await apiFetch("/auth/register", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          setToken(res.token);
+          showToast("Đăng ký thành công.");
+          if (res.role === "Admin") {
+            window.location.href = "admin-dashboard.html";
+          } else {
+            window.location.href = "index.html";
+          }
+        } catch (err) {
+          errorEl.textContent = err.message || "Đăng ký thất bại.";
+        }
+      });
+    </script>
+  </body>
+</html>
+
+

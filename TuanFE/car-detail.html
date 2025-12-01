@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Chi tiết xe</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+            <a href="cars.html" class="nav-link" data-nav="shop">Shop</a>
+            <a href="my-orders.html" class="nav-link" data-nav="orders">Đơn hàng</a>
+          </nav>
+          <div class="nav-cta">
+            <button class="btn btn-outline btn-sm" data-nav-login>Đăng nhập</button>
+            <button class="btn btn-outline btn-sm" data-nav-register>Đăng ký</button>
+            <button class="btn btn-outline btn-sm" data-nav-user style="display:none;" onclick="window.location.href='my-orders.html'">
+              Tài khoản
+            </button>
+            <button class="btn btn-primary btn-sm" data-nav-cart>Giỏ hàng</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <a href="cars.html" class="text-xs car-detail-link" style="display:inline-block; margin-bottom:8px;">← Quay lại shop</a>
+          <div id="car-detail" class="grid" style="grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap:24px;"></div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <span>© <span id="year"></span> CarStore Portal.</span>
+          <span>Thông tin chi tiết rõ ràng, trực quan.</span>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, formatKm, setupNav, getQueryParam, showToast, refreshCartCount } from "./app.js";
+
+      setupNav("shop");
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      document.querySelector("[data-nav-login]").onclick = () => (window.location.href = "login.html");
+      document.querySelector("[data-nav-register]").onclick = () => (window.location.href = "register.html");
+
+      const id = getQueryParam("id");
+      if (!id) {
+        document.getElementById("car-detail").innerHTML = '<div class="text-muted">Không tìm thấy xe.</div>';
+      } else {
+        loadCar();
+      }
+
+      async function loadCar() {
+        const root = document.getElementById("car-detail");
+        root.innerHTML = '<div class="text-muted">Đang tải dữ liệu...</div>';
+        try {
+          const c = await apiFetch(`/cars/${id}`);
+          renderCar(c);
+        } catch (e) {
+          console.error(e);
+          root.innerHTML = `<div class="text-muted">Không tải được dữ liệu: ${e.message}</div>`;
+        }
+      }
+
+      function renderCar(c) {
+        const root = document.getElementById("car-detail");
+        root.innerHTML = "";
+
+        const imageCol = document.createElement("div");
+        imageCol.innerHTML = `
+          <article class="card">
+            <div class="car-img-wrap">
+              <img src="${c.imageUrl || "https://images.pexels.com/photos/112460/pexels-photo-112460.jpeg?auto=compress&cs=tinysrgb&w=1200"}" alt="${c.make} ${c.model}" class="car-img" style="height:260px;" />
+              <div class="car-tag-strip">
+                ${c.isFeatured ? '<span class="car-badge-featured">Nổi bật</span>' : ""}
+                <span class="pill pill-soft">${c.year}</span>
+              </div>
+            </div>
+            <div class="card-body stack-md">
+              <div class="row">
+                <div class="car-price-box">
+                  <span class="car-label-muted">Giá bán</span>
+                  <span class="price">${formatCurrencyVnd(c.price)}</span>
+                </div>
+                <button class="btn btn-primary" id="add-to-cart">Thêm vào giỏ</button>
+              </div>
+              <div class="row-center text-xs text-muted">
+                <span class="chip-dot"></span> Đặt xe trực tuyến & thanh toán qua VNPay / MoMo
+              </div>
+            </div>
+          </article>
+        `;
+
+        const detailCol = document.createElement("div");
+        detailCol.innerHTML = `
+          <article class="card-soft stack-md" style="padding:16px 18px 18px;">
+            <div class="stack-sm">
+              <h1 class="section-title" style="margin:0;">${c.make} ${c.model}</h1>
+              <div class="text-sm text-muted">Màu: ${c.color || "Đang cập nhật"}</div>
+            </div>
+
+            <section class="stack-sm">
+              <h2 class="text-sm" style="font-weight:600;">Thông số chính</h2>
+              <div class="grid" style="grid-template-columns: repeat(2,minmax(0,1fr)); gap:10px;">
+                <div class="stack-sm">
+                  <span class="text-xs text-muted">Năm sản xuất</span>
+                  <span class="text-sm">${c.year}</span>
+                </div>
+                <div class="stack-sm">
+                  <span class="text-xs text-muted">Số km</span>
+                  <span class="text-sm">${formatKm(c.mileageKm ?? 0)}</span>
+                </div>
+                <div class="stack-sm">
+                  <span class="text-xs text-muted">Hộp số</span>
+                  <span class="text-sm">${c.transmission || "Đang cập nhật"}</span>
+                </div>
+                <div class="stack-sm">
+                  <span class="text-xs text-muted">Nhiên liệu</span>
+                  <span class="text-sm">${c.fuelType || "Đang cập nhật"}</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="stack-sm">
+              <h2 class="text-sm" style="font-weight:600;">Mô tả</h2>
+              <p class="text-sm">${c.description || "Chưa có mô tả chi tiết cho xe này."}</p>
+            </section>
+
+            <section class="stack-sm">
+              <h2 class="text-sm" style="font-weight:600;">Thông tin đăng bán</h2>
+              <div class="text-xs text-muted">
+                Đăng lúc: ${new Date(c.createdAt).toLocaleString("vi-VN")}
+              </div>
+            </section>
+          </article>
+        `;
+
+        root.appendChild(imageCol);
+        root.appendChild(detailCol);
+
+        document.getElementById("add-to-cart").addEventListener("click", addToCart);
+      }
+
+      async function addToCart() {
+        try {
+          await apiFetch("/cart/items", {
+            method: "POST",
+            body: JSON.stringify({ carId: Number(id), quantity: 1 }),
+          });
+          showToast("Đã thêm xe vào giỏ hàng.");
+          await refreshCartCount();
+        } catch (e) {
+          showToast(e.message || "Không thêm được vào giỏ hàng.", true);
+        }
+      }
+    </script>
+  </body>
+</html>
+
+

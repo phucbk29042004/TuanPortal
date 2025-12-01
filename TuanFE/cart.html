@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Giỏ hàng</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Smart car commerce</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+            <a href="cars.html" class="nav-link" data-nav="shop">Shop</a>
+            <a href="my-orders.html" class="nav-link" data-nav="orders">Đơn hàng</a>
+          </nav>
+          <div class="nav-cta">
+            <button class="btn btn-outline btn-sm" data-nav-login>Đăng nhập</button>
+            <button class="btn btn-outline btn-sm" data-nav-register>Đăng ký</button>
+            <button class="btn btn-outline btn-sm" data-nav-user style="display:none;" onclick="window.location.href='my-orders.html'">
+              Tài khoản
+            </button>
+            <button class="btn btn-primary btn-sm" data-nav-cart>Giỏ hàng</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container">
+          <div class="section-title-row">
+            <div>
+              <h1 class="section-title">Giỏ hàng</h1>
+              <p class="section-subtitle">Kiểm tra lại xe trước khi tiến hành thanh toán.</p>
+            </div>
+            <button id="clear-cart" class="btn btn-outline btn-sm">Xóa toàn bộ giỏ</button>
+          </div>
+
+          <section class="grid" style="grid-template-columns: minmax(0,1.4fr) minmax(0,0.8fr); gap:22px;">
+            <div id="cart-table"></div>
+
+            <aside class="card-soft stack-md" style="padding:16px 18px 18px;">
+              <div class="stack-sm">
+                <h2 class="text-sm" style="font-weight:600;">Tổng kết đơn hàng</h2>
+                <div class="row">
+                  <span class="text-sm text-muted">Tạm tính</span>
+                  <span class="text-sm" id="cart-subtotal">0</span>
+                </div>
+                <div class="row">
+                  <span class="text-sm text-muted">Phí giao dịch</span>
+                  <span class="text-sm">Miễn phí</span>
+                </div>
+                <div class="row" style="margin-top:4px;">
+                  <span class="text-sm"><strong>Tổng thanh toán</strong></span>
+                  <span class="price" id="cart-total">0</span>
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;" onclick="window.location.href='checkout.html'">
+                Tiếp tục thanh toán
+              </button>
+              <div class="text-xs text-muted">
+                Bạn có thể thay đổi số lượng hoặc xóa xe trực tiếp trong bảng giỏ hàng.
+              </div>
+            </aside>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, setupNav, showToast, refreshCartCount } from "./app.js";
+
+      setupNav("cart");
+      document.querySelector("[data-nav-login]").onclick = () => (window.location.href = "login.html");
+      document.querySelector("[data-nav-register]").onclick = () => (window.location.href = "register.html");
+
+      async function loadCart() {
+        const container = document.getElementById("cart-table");
+        container.innerHTML = '<div class="text-muted">Đang tải giỏ hàng...</div>';
+        try {
+          const cart = await apiFetch("/cart");
+          renderCart(cart);
+        } catch (e) {
+          container.innerHTML = `<div class="text-muted">Không tải được giỏ hàng: ${e.message}</div>`;
+        }
+      }
+
+      function renderCart(cart) {
+        const container = document.getElementById("cart-table");
+        const items = cart.items || cart.Items || [];
+        if (!items.length) {
+          container.innerHTML = '<div class="text-muted">Giỏ hàng của bạn đang trống.</div>';
+          document.getElementById("cart-subtotal").textContent = "0";
+          document.getElementById("cart-total").textContent = "0";
+          refreshCartCount();
+          return;
+        }
+
+        const tableWrap = document.createElement("div");
+        tableWrap.className = "table-wrap";
+        tableWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Xe</th>
+                <th>Đơn giá</th>
+                <th>Số lượng</th>
+                <th>Thành tiền</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items
+                .map(
+                  (i) => `
+                <tr data-id="${i.carId}">
+                  <td>
+                    <div class="stack-sm">
+                      <strong>${i.make} ${i.model}</strong>
+                    </div>
+                  </td>
+                  <td>${formatCurrencyVnd(i.unitPrice)}</td>
+                  <td>
+                    <input type="number" min="1" value="${i.quantity}" class="form-input" style="width:80px;" />
+                  </td>
+                  <td>${formatCurrencyVnd(i.lineAmount)}</td>
+                  <td class="text-right">
+                    <button class="btn btn-outline btn-sm" data-action="remove">Xóa</button>
+                  </td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        container.innerHTML = "";
+        container.appendChild(tableWrap);
+
+        document.getElementById("cart-subtotal").textContent = formatCurrencyVnd(cart.total);
+        document.getElementById("cart-total").textContent = formatCurrencyVnd(cart.total);
+        refreshCartCount();
+
+        tableWrap.querySelectorAll("tbody tr").forEach((row) => {
+          const carId = Number(row.dataset.id);
+          const input = row.querySelector("input[type=number]");
+          const removeBtn = row.querySelector("[data-action=remove]");
+
+          input.addEventListener("change", async () => {
+            const qty = Number(input.value);
+            if (!qty || qty <= 0) return;
+            try {
+              const updated = await apiFetch(`/cart/items/${carId}`, {
+                method: "PUT",
+                body: JSON.stringify({ carId, quantity: qty }),
+              });
+              renderCart(updated);
+            } catch (e) {
+              showToast(e.message || "Không cập nhật được số lượng.", true);
+            }
+          });
+
+          removeBtn.addEventListener("click", async () => {
+            try {
+              const updated = await apiFetch(`/cart/items/${carId}`, {
+                method: "DELETE",
+              });
+              renderCart(updated);
+            } catch (e) {
+              showToast(e.message || "Không xóa được xe khỏi giỏ.", true);
+            }
+          });
+        });
+      }
+
+      document.getElementById("clear-cart").addEventListener("click", async () => {
+        if (!confirm("Xóa toàn bộ giỏ hàng?")) return;
+        try {
+          await apiFetch("/cart", { method: "DELETE" });
+          showToast("Đã xóa toàn bộ giỏ hàng.");
+          loadCart();
+        } catch (e) {
+          showToast(e.message || "Không xóa được giỏ hàng.", true);
+        }
+      });
+
+      loadCart();
+    </script>
+  </body>
+</html>
+
+

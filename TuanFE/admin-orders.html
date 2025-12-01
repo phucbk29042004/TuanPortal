@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>CarStore Portal - Admin Orders</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <div class="brand">
+            <div class="brand-logo"><div class="brand-logo-inner"></div></div>
+            <div>
+              <div class="brand-text-main">CarStore Portal</div>
+              <div class="brand-text-sub">Admin</div>
+            </div>
+          </div>
+          <nav class="nav-links">
+            <a href="admin-dashboard.html" class="nav-link">Dashboard</a>
+            <a href="admin-cars.html" class="nav-link">Quản lý xe</a>
+            <a href="admin-orders.html" class="nav-link nav-link-active">Đơn hàng</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="container stack-lg">
+          <section class="section-title-row">
+            <div>
+              <h1 class="section-title">Đơn hàng (Admin)</h1>
+              <p class="section-subtitle">Xem và cập nhật trạng thái đơn hàng.</p>
+            </div>
+            <div class="row-center">
+              <label class="filter-label">Lọc trạng thái</label>
+              <select id="status-filter" class="form-select filter-input" style="min-width:160px;">
+                <option value="">Tất cả</option>
+                <option value="Pending">Pending</option>
+                <option value="PendingPayment">PendingPayment</option>
+                <option value="Paid">Paid</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </section>
+
+          <section id="admin-orders-section"></section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { apiFetch, formatCurrencyVnd, setupNav, showToast } from "./app.js";
+
+      setupNav();
+
+      const filter = document.getElementById("status-filter");
+      filter.addEventListener("change", loadOrders);
+
+      async function loadOrders() {
+        const container = document.getElementById("admin-orders-section");
+        container.innerHTML = '<div class="text-muted">Đang tải đơn hàng...</div>';
+        try {
+          const q = new URLSearchParams();
+          q.set("page", "1");
+          q.set("pageSize", "50");
+          if (filter.value) q.set("status", filter.value);
+          const data = await apiFetch(`/admin/orders?${q.toString()}`);
+          const items = data.items || data.Items || [];
+          renderOrders(items);
+        } catch (e) {
+          container.innerHTML = `<div class="text-muted">Không tải được đơn hàng: ${e.message}</div>`;
+        }
+      }
+
+      function renderOrders(orders) {
+        const container = document.getElementById("admin-orders-section");
+        if (!orders || !orders.length) {
+          container.innerHTML = '<div class="text-muted">Không có đơn hàng phù hợp.</div>';
+          return;
+        }
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>UserId</th>
+                <th>Thời gian</th>
+                <th>Trạng thái</th>
+                <th>Tổng tiền</th>
+                <th>Cập nhật trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${orders
+                .map(
+                  (o) => `
+                <tr data-id="${o.id}">
+                  <td>${o.id}</td>
+                  <td>${o.userId}</td>
+                  <td>${new Date(o.createdAt).toLocaleString("vi-VN")}</td>
+                  <td>${o.status}</td>
+                  <td>${formatCurrencyVnd(o.totalAmount)}</td>
+                  <td>
+                    <select class="form-select" data-field="status">
+                      <option value="Pending" ${o.status === "Pending" ? "selected" : ""}>Pending</option>
+                      <option value="PendingPayment" ${o.status === "PendingPayment" ? "selected" : ""}>PendingPayment</option>
+                      <option value="Paid" ${o.status === "Paid" ? "selected" : ""}>Paid</option>
+                      <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
+                      <option value="Cancelled" ${o.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                    </select>
+                  </td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        container.innerHTML = "";
+        container.appendChild(wrap);
+
+        wrap.querySelectorAll('select[data-field="status"]').forEach((sel) => {
+          sel.addEventListener("change", async () => {
+            const tr = sel.closest("tr");
+            const id = tr.dataset.id;
+            const status = sel.value;
+            try {
+              await apiFetch(`/admin/orders/${id}/status`, {
+                method: "PUT",
+                body: JSON.stringify({ status }),
+              });
+              showToast("Đã cập nhật trạng thái đơn hàng.");
+              loadOrders();
+            } catch (e) {
+              showToast(e.message || "Không cập nhật được trạng thái đơn hàng.", true);
+            }
+          });
+        });
+      }
+
+      loadOrders();
+    </script>
+  </body>
+</html>
+
+
